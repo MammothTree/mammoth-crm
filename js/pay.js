@@ -69,6 +69,7 @@
       c.from = st.from || '';
       c.gmail = !!st.gmail;
       c.books = !!st.books; // version 4: Square sales, fees, refunds, and payouts for Bookkeeping
+      c.ai = !!st.ai; // version 5: AI for the field assistant (AI_KEY in Script properties)
       c.statusAt = new Date().toISOString();
       const active = c.locations.filter((l) => l.status === 'ACTIVE');
       if (!c.locationId || !c.locations.some((l) => l.id === c.locationId)) c.locationId = (active[0] || c.locations[0] || {}).id || '';

@@ -1299,3 +1299,22 @@ body.is-locked .shell, body.is-locked .nav-scrim { visibility: hidden; }
 .tour-title { margin: 0 0 4px; font-size: 1.08rem; }
 .tour-say { margin: 0 0 12px; color: var(--ink-2); line-height: 1.5; }
 .tour-ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* ---------- Field assistant ---------- */
+.fa { max-width: 860px; }
+.fa-text { font-size: 1rem; line-height: 1.5; min-height: 150px; }
+.fa .btn .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; margin-right: 6px; }
+.fa .btn.on { background: var(--bad); border-color: var(--bad); color: #fff; }
+.fa .btn.lg { padding: 12px 22px; font-size: 1rem; }
+.fa-go { margin-top: 0; }
+.fa-files { display: grid; gap: 6px; margin-top: 12px; }
+.fa-file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
+.fa-file .fa-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fa-kind { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.fa-summary { font-size: 1.05rem; line-height: 1.5; margin: 0 0 8px; }
+.fa-total { margin: 0; color: var(--muted); }
+.fa-total b { color: var(--ink); font-size: 1.3rem; margin-left: 6px; }
+.fa .note ul { margin: 6px 0 0; padding-left: 20px; }
+.fa tr.fa-needs input[data-item="price"] { border-color: var(--bad); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (max-width: 640px) { .fa .btn.lg { width: 100%; } .fa-actions .btn { flex: 1; justify-content: center; } }

@@ -14,6 +14,7 @@
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Field assistant (new estimate from the site)", "short_name": "Assistant", "url": "./index.html#assistant", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "My day (crew view)", "short_name": "My day", "url": "./index.html#crew", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Time tracking", "url": "./index.html#time", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "New estimate", "url": "./index.html#estimator", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }

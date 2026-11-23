@@ -3,7 +3,7 @@
   'use strict';
   const MT = window.MT;
   const u = MT.u, ui = MT.ui, store = MT.store;
-  const ROUTES = ['dashboard', 'pipeline', 'customers', 'estimator', 'invoices', 'jobcam', 'jobcost', 'time', 'calendar', 'routes', 'books', 'overhead', 'templates', 'branding', 'integrations', 'app', 'settings', 'crew', 'seo', 'partners', 'training'];
+  const ROUTES = ['dashboard', 'pipeline', 'customers', 'estimator', 'invoices', 'jobcam', 'jobcost', 'time', 'calendar', 'routes', 'books', 'overhead', 'templates', 'branding', 'integrations', 'app', 'settings', 'crew', 'seo', 'partners', 'training', 'assistant'];
   const THEME_KEY = 'mammothcrm.theme';
 
   const app = {

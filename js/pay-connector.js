@@ -48,6 +48,7 @@ function handle_(p) {
     if (p.action === 'publish') return out_(publish_(p));
     if (p.action === 'email') return out_(email_(p));
     if (p.action === 'events') return out_(events_(p));
+    if (p.action === 'ai') return out_(ai_(p));
     if (!c.token) return out_({ error: 'no token' });
     if (p.action === 'link') return out_(link_(c, p));
     if (p.action === 'check') return out_(check_(c, p));
@@ -100,7 +101,7 @@ function status_(c) {
 }
 
 function statusAll_(c) {
-  var st = { ok: true, version: 4, books: true, square: false, env: c.env, locations: [], email: true, gmail: true, from: Session.getEffectiveUser().getEmail(), quota: MailApp.getRemainingDailyQuota() };
+  var st = { ok: true, version: 5, books: true, ai: !!aiCfg_().key, square: false, env: c.env, locations: [], email: true, gmail: true, from: Session.getEffectiveUser().getEmail(), quota: MailApp.getRemainingDailyQuota() };
   if (c.token) {
     try { var sq = status_(c); st.square = true; st.locations = sq.locations; }
     catch (err) { st.squareError = String(err && err.message || err); }
@@ -417,13 +418,47 @@ function page_(token, me) {
   return HtmlService.createHtmlOutput(html).setTitle((isEst ? 'Estimate ' : 'Invoice ') + (doc.number || '')).addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
+/* ---------- AI for the field assistant (optional) ----------
+   Add AI_KEY under Project Settings → Script properties (an Anthropic API key from console.anthropic.com).
+   Optional: AI_MODEL (default claude-opus-5-5), AI_EFFORT (default medium). The key never leaves Google's servers. */
+function aiCfg_() {
+  var pr = PropertiesService.getScriptProperties();
+  return { key: String(pr.getProperty('AI_KEY') || '').trim(), model: String(pr.getProperty('AI_MODEL') || 'claude-opus-5-5').trim(), effort: String(pr.getProperty('AI_EFFORT') || 'medium').trim() };
+}
+function ai_(p) {
+  var c = aiCfg_();
+  if (!c.key) return { error: 'ai_not_configured' };
+  var imgs = (Array.isArray(p.images) ? p.images : []).filter(function (im) { return im && /^image\/(jpeg|png|webp|gif)$/.test(im.media_type) && typeof im.data === 'string'; }).slice(0, 16);
+  var content = imgs.map(function (im) { return { type: 'image', source: { type: 'base64', media_type: im.media_type, data: im.data } }; });
+  content.push({ type: 'text', text: String(p.prompt || '') });
+  var body = {
+    model: c.model,
+    max_tokens: Math.min(Number(p.maxTokens) || 6000, 16000),
+    messages: [{ role: 'user', content: content }],
+    output_config: { effort: p.effort || c.effort },
+  };
+  if (p.system) body.system = String(p.system);
+  if (p.schema) body.output_config.format = { type: 'json_schema', schema: p.schema };
+  var headers = { 'x-api-key': c.key, 'anthropic-version': '2023-06-01' };
+  // If a request is declined by a safety check, Anthropic retries it on a suitable fallback model.
+  if (/^claude-(fable-5-1|fable-5-2|opus-5-5|opus-5|sonnet-5-5)$/.test(c.model)) { headers['anthropic-beta'] = 'server-side-fallback-2026-07-01'; body.fallbacks = 'default'; }
+  var res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', headers: headers, payload: JSON.stringify(body), muteHttpExceptions: true });
+  var j = {};
+  try { j = JSON.parse(res.getContentText() || '{}'); } catch (err) { j = {}; }
+  if (res.getResponseCode() >= 300) return { error: (j.error && j.error.message) || ('The AI service returned error ' + res.getResponseCode()) };
+  if (j.stop_reason === 'refusal') return { error: 'The AI declined this request.' };
+  if (j.stop_reason === 'max_tokens') return { error: 'The AI answer was cut off. Try a shorter description or fewer photos.' };
+  var text = (j.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
+  return { text: text, model: j.model, usage: j.usage || {} };
+}
+
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 // ==== END ====
   }
 
   window.MT = window.MT || {};
   MT.payConnector = {
-    VERSION: 4,
+    VERSION: 5,
     code(key) {
       const src = connectorCode.toString();
       const a = src.indexOf('// ==== START ====') + '// ==== START ===='.length;

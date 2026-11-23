@@ -5,14 +5,14 @@
 (function () {
   'use strict';
   const MT = window.MT;
-  const VERSION = 1;
+  const VERSION = 2;
 
   function connectorCode() {
 // ==== START ====
 // Mammoth CRM SEO connector. Paste into Extensions > Apps Script of a Google Sheet named "Mammoth SEO".
 // It crawls your website, reads Search Console and Google Analytics, and stores the results in this sheet
 // for the CRM to read. Nothing here can change your website.
-var VERSION = 1;
+var VERSION = 2;
 var KEY = '__KEY__';
 var MAX_PAGES = 150;
 var UA = 'Mammoth-SEO-Audit/1 (website owner audit)';
@@ -432,10 +432,15 @@ function extract_(html, url, host) {
 var AI_PROVIDERS = {
   anthropic: function (c, p) {
     var model = p.model || c.aiModel;
+    // Photos (and frames taken from videos) go in front of the text, so the AI can look at the job site.
+    var imgs = (Array.isArray(p.images) ? p.images : []).filter(function (im) { return im && /^image\/(jpeg|png|webp|gif)$/.test(im.media_type) && typeof im.data === 'string'; }).slice(0, 16);
+    var content = imgs.length
+      ? imgs.map(function (im) { return { type: 'image', source: { type: 'base64', media_type: im.media_type, data: im.data } }; }).concat([{ type: 'text', text: String(p.prompt || '') }])
+      : String(p.prompt || '');
     var body = {
       model: model,
       max_tokens: Math.min(Number(p.maxTokens) || 8000, 16000),
-      messages: [{ role: 'user', content: String(p.prompt || '') }],
+      messages: [{ role: 'user', content: content }],
       output_config: { effort: p.effort || c.aiEffort },
     };
     if (p.system) body.system = String(p.system);

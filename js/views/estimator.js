@@ -20,6 +20,14 @@
     }, preset || {});
   }
 
+  /** Used by the field assistant: saves a ready-made estimate exactly as the Save button would (number, deal, log). */
+  view.createFrom = function (preset) {
+    view.draft = blank(preset);
+    view.isNew = true;
+    view.mode = 'build';
+    return commit() ? view.draft : null;
+  };
+
   function load(params) {
     if (params.id) {
       const e = store.estimate(params.id);
