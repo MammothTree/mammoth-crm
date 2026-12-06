@@ -54,6 +54,9 @@
     return `// Mammoth CRM website lead form: paste into Extensions > Apps Script of a Google Sheet
 const KEY = '${key}';
 const SHEET = 'Leads';
+// New-lead alert: emails you (the Google account that owns this script) the moment a form comes in.
+// Turn on Gmail notifications on your phone to get it as a phone alert. Set NOTIFY = false to stop the emails.
+const NOTIFY = true;
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SHEET);
@@ -66,7 +69,31 @@ function doPost(e) {
   const p = e.parameter || {};
   if (p.website) return out_({ ok: true }); // spam trap
   sheet_().appendRow([new Date(), p.name || '', p.phone || '', p.email || '', p.address || '', p.service || '', p.message || '', p.landing || '', p.referrer || '', p.utm_source || '', p.utm_medium || '', p.utm_campaign || '', p.gclid || '']);
+  if (NOTIFY) { try { notify_(p); } catch (err) { console.error(err); } } // the lead is already saved even if the email fails
   return out_({ ok: true });
+}
+function notify_(p) {
+  const me = Session.getEffectiveUser().getEmail();
+  if (!me) return;
+  const name = p.name || 'Someone', tel = String(p.phone || '').replace(/[^0-9+]/g, '');
+  const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const rows = [['Phone', p.phone], ['Email', p.email], ['Address', p.address], ['Service', p.service], ['Message', p.message], ['Page', p.landing]].filter((r) => r[1]);
+  MailApp.sendEmail({
+    to: me,
+    // Everything needed to call back is in the subject and first line, so the phone's notification shows it without opening the email.
+    subject: 'New lead: ' + [name, p.phone, p.service, p.address].filter(Boolean).join(' | '),
+    replyTo: p.email && /@/.test(p.email) ? p.email : undefined,
+    name: 'Website leads',
+    body: rows.map((r) => r[0] + ': ' + r[1]).join('\\n') + '\\n\\n' + name + ' sent this from your website. It is in the Leads sheet and will show in the CRM under Leads.',
+    htmlBody: '<p style="font:15px sans-serif;margin:0 0 8px">' + esc([p.phone, p.service, p.address].filter(Boolean).join(' | ')) + '</p><h2 style="font:bold 20px sans-serif;margin:0 0 10px">' + esc(name) + '</h2>' +
+      (tel ? '<p><a href="tel:' + esc(tel) + '" style="display:inline-block;background:#24324d;color:#fff;padding:12px 20px;border-radius:999px;font:bold 16px sans-serif;text-decoration:none">Call ' + esc(p.phone) + '</a></p>' : '') +
+      '<table style="font:15px sans-serif;border-collapse:collapse">' + rows.map((r) => '<tr><td style="padding:4px 14px 4px 0;color:#666;vertical-align:top">' + r[0] + '</td><td style="padding:4px 0">' + esc(r[1]).replace(/\\n/g, '<br>') + '</td></tr>').join('') + '</table>' +
+      '<p style="font:13px sans-serif;color:#666">It is in the Leads sheet and will show in the CRM under Leads. Reply to this email to answer the customer.</p>',
+  });
+}
+// Run this once from the Apps Script editor (choose testAlert, then Run) to allow email and get a sample alert.
+function testAlert() {
+  notify_({ name: 'Test Customer', phone: '(555) 555-0100', service: 'Tree removal', address: '123 Sample St, Libertyville', message: 'This is a test of your new-lead alert.' });
 }
 function doGet(e) {
   const p = e.parameter || {};
