@@ -57,6 +57,9 @@ const SHEET = 'Leads';
 // New-lead alert: emails you (the Google account that owns this script) the moment a form comes in.
 // Turn on Gmail notifications on your phone to get it as a phone alert. Set NOTIFY = false to stop the emails.
 const NOTIFY = true;
+// Free text alert (optional): your phone's email-to-text address, for example 2245551234@sms.myboostmobile.com (Boost),
+// 2245551234@vtext.com (Verizon), 2245551234@tmomail.net (T-Mobile). Leave '' for no text. Texts are short (about 160 letters).
+const TEXT_TO = '';
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SHEET);
@@ -73,9 +76,15 @@ function doPost(e) {
   return out_({ ok: true });
 }
 function notify_(p) {
+  const name = p.name || 'Someone', tel = String(p.phone || '').replace(/[^0-9+]/g, '');
+  if (TEXT_TO) {
+    try {
+      const town = String(p.address || '').split(',').slice(1).join(',').trim() || p.address || '';
+      MailApp.sendEmail({ to: TEXT_TO, subject: 'New lead', body: [name, p.phone, p.service, town].filter(Boolean).join(', ').slice(0, 140) });
+    } catch (err) { console.error(err); } // the email alert below still goes out
+  }
   const me = Session.getEffectiveUser().getEmail();
   if (!me) return;
-  const name = p.name || 'Someone', tel = String(p.phone || '').replace(/[^0-9+]/g, '');
   const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const rows = [['Phone', p.phone], ['Email', p.email], ['Address', p.address], ['Service', p.service], ['Message', p.message], ['Page', p.landing]].filter((r) => r[1]);
   MailApp.sendEmail({
